@@ -186,24 +186,20 @@
   // ================= PRIVATE TELEGRAM ACCESS LOCK =================
   // 🔴 REPLACE THIS WITH YOUR OWN TELEGRAM NUMERIC USER ID
   // Message @userinfobot on Telegram to get your ID.
-  const ALLOWED_USER_ID = 1395251650; // Set e.g. 123456789. If 0, lock is disabled for local testing.
+  const ALLOWED_USER_ID = 0; // Set to 0 to disable lock, or put your numeric Telegram ID
 
-  window.addEventListener('DOMContentLoaded', () => {
-    if (ALLOWED_USER_ID !== 0 && window.Telegram && window.Telegram.WebApp) {
-      const tg = window.Telegram.WebApp;
-      tg.ready();
-      tg.expand();
-      const userId = tg.initDataUnsafe?.user?.id;
-      if (userId !== ALLOWED_USER_ID) {
-        document.body.innerHTML = `
-          <div style="color:#ff4444;font-family:sans-serif;text-align:center;padding:80px 20px;">
-            <h1 style="font-size:2rem;letter-spacing:3px;">ACCESS DENIED</h1>
-            <p style="margin-top:10px;color:#ffaaaa;">This PANDAT console is private.</p>
-          </div>`;
-        throw new Error("Unauthorized Telegram User");
-      }
-    }
-  });
+if (ALLOWED_USER_ID !== 0 && window.Telegram && window.Telegram.WebApp) {
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+
+  const userId = tg.initDataUnsafe?.user?.id;
+  if (userId !== ALLOWED_USER_ID) {
+    document.getElementById('lockScreen').style.display = 'flex';
+    document.querySelector('.console-wrapper').style.display = 'none';
+    throw new Error("Unauthorized access");
+  }
+}
 
   // ================= AUDIO CONFIG =================
   const CONFIG = {

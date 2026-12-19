@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PANDAT // 121 MIC FINAL CONSOLE</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --neon-red: #ff1e1e;
+      --neon-pink: #ff2a85;
+      --neon-gold: #ffb800;
+      --panel-bg: rgba(20, 5, 5, 0.9);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
+    body {
+      background: radial-gradient(circle at center, #2a0808 0%, #050202 100%);
+      background-size: cover; background-position: center;
+      color: #fff; min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; padding: 16px; overflow-x: hidden;
+    }
+    .console-wrapper {
+      width: 100%; max-width: 980px; background: var(--panel-bg);
+      border: 2px solid var(--neon-red); border-radius: 14px;
+      box-shadow: 0 0 12px var(--neon-red), 0 0 28px rgba(255,30,30,0.35);
+      padding: 18px; backdrop-filter: blur(6px);
+    }
+    .header { text-align: center; margin-bottom: 14px; }
+    .header h1 {
+      font-size: 2.4rem; letter-spacing: 5px; color: #fff;
+      text-shadow: 0 0 10px var(--neon-red), 0 0 25px var(--neon-red), 0 0 45px var(--neon-pink);
+      font-weight: 900; text-transform: uppercase;
+    }
+    .header p { color: var(--neon-gold); font-size: 0.8rem; letter-spacing: 3px; margin-top: 4px; text-transform: uppercase; }
+    .badge-row { display: flex; justify-content: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+    .badge {
+      font-size: 0.65rem; padding: 4px 10px; border-radius: 20px;
+      border: 1px solid var(--neon-red); background: rgba(255, 30, 30, 0.15);
+      color: #ffcccc; letter-spacing: 1px; text-transform: uppercase;
+    }
+    .badge.active { background: var(--neon-red); color: #000; font-weight: bold; box-shadow: 0 0 12px var(--neon-red); }
+    .spectrum-box { background: #080202; border: 1px solid rgba(255,30,30,0.35); border-radius: 8px; padding: 8px; margin-bottom: 14px; }
+    .spectrum-label { font-size: 0.65rem; color: var(--neon-pink); letter-spacing: 2px; margin-bottom: 4px; display: flex; justify-content: space-between; }
+    canvas { width: 100%; height: 90px; display: block; background: #050101; border-radius: 4px; }
+    .grid-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+    .control-panel { background: rgba(40, 5, 5, 0.65); border: 1px solid rgba(255,30,30,0.28); border-radius: 8px; padding: 12px; }
+    .control-panel h3 { font-size: 0.75rem; color: var(--neon-gold); letter-spacing: 2px; margin-bottom: 8px; border-bottom: 1px solid rgba(255,30,30,0.2); padding-bottom: 4px; }
+    select, input[type=text], button {
+      width: 100%; padding: 9px; background: #1a0606; color: #fff;
+      border: 1px solid var(--neon-red); border-radius: 6px; margin-bottom: 8px;
+      outline: none; font-size: 0.8rem;
+    }
+    input[type=color] { width: 100%; height: 36px; background: #1a0606; border: 1px solid var(--neon-red); border-radius: 6px; margin-bottom: 8px; cursor: pointer; }
+    button { cursor: pointer; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; transition: 0.2s; }
+    button:hover { background: var(--neon-red); color: #000; box-shadow: 0 0 15px var(--neon-red); }
+    button.primary { background: linear-gradient(90deg, var(--neon-red), var(--neon-pink)); color: #fff; border: none; font-size: 0.9rem; padding: 11px; }
+    button.primary.active { background: #00c853; box-shadow: 0 0 18px #00c853; color: #000; }
+    button.mute-btn { background: #300; border-color: #ff5555; }
+    .slider-group { margin-bottom: 10px; }
+    .slider-group label { display: flex; justify-content: space-between; font-size: 0.72rem; color: #ffaaaa; margin-bottom: 3px; }
+    input[type=range] { width: 100%; accent-color: var(--neon-red); cursor: pointer; }
+    .status-footer {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #0e0202; border: 1px solid rgba(255,30,30,0.35); padding: 8px 12px;
+      border-radius: 8px; font-size: 0.7rem; color: #ff9999; letter-spacing: 1px;
+    }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #444; margin-right: 6px; }
+    .dot.live { background: #00ff66; box-shadow: 0 0 8px #00ff66; }
+    .warning { margin-top: 10px; font-size: 0.68rem; color: #ff8888; text-align: center; opacity: 0.85; }
+    @media (max-width: 650px) { .grid-controls { grid-template-columns: 1fr; } .header h1 { font-size: 1.7rem; } }
+  </style>
+</head>
+<body>
+
+<div class="console-wrapper">
+  <div class="header">
+    <h1 id="brandTitle">PANDAT</h1>
+    <p>121 Mic // Overdrive // Final Smooth Engine</p>
+    <div class="badge-row">
+      <span class="badge" id="badgeCore">CORE ACTIVE</span>
+      <span class="badge" id="badgeBattle">1v1 READY</span>
+      <span class="badge">MAX LOUD +20</span>
+      <span class="badge">RAW MIC</span>
+    </div>
+  </div>
+
+  <div class="spectrum-box">
+    <div class="spectrum-label">
+      <span>LIVE 121 MIC SPECTRUM // CHEST BASS + RAZOR PRESENCE</span>
+      <span id="dbDisplay">+0.0 dB</span>
+    </div>
+    <canvas id="spectrumCanvas"></canvas>
+  </div>
+
+  <div class="grid-controls">
+    <!-- LEFT PANEL -->
+    <div class="control-panel">
+      <h3>PANDAT INPUT & MASTER</h3>
+      <label style="font-size:0.72rem; color:#ffaaaa;">Select Microphone</label>
+      <select id="micSelect"></select>
+      <button id="startBtn" class="primary">START PANDAT MIC</button>
+      <button id="muteBtn" class="mute-btn">MIC LIVE: ON (CLICK TO MUTE)</button>
+
+      <div class="slider-group">
+        <label><span>CHEST BASS (LOWSHELF)</span> <span id="bassVal">4 dB</span></label>
+        <input type="range" id="bassSlider" min="0" max="18" value="4" step="1">
+      </div>
+      <div class="slider-group">
+        <label><span>RAZOR PRESENCE (PEAK)</span> <span id="presVal">6 dB</span></label>
+        <input type="range" id="presSlider" min="0" max="15" value="6" step="1">
+      </div>
+      <div class="slider-group">
+        <label><span>TREBLE (HIGHSHELF)</span> <span id="trebleVal">4 dB</span></label>
+        <input type="range" id="trebleSlider" min="0" max="15" value="4" step="1">
+      </div>
+      <div class="slider-group">
+        <label><span>MASTER GAIN</span> <span id="gainVal">1.8x</span></label>
+        <input type="range" id="gainSlider" min="1" max="4" value="1.8" step="0.1">
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="control-panel">
+      <h3>PANDAT ENGINE & SMOOTH FIX</h3>
+      <div class="slider-group">
+        <label><span>COMPRESSOR RATIO</span> <span id="compVal">10:1</span></label>
+        <input type="range" id="compSlider" min="2" max="20" value="10" step="1">
+      </div>
+      <div class="slider-group">
+        <label><span>SATURATION DRIVE</span> <span id="satVal">0.02</span></label>
+        <input type="range" id="satSlider" min="0" max="0.15" value="0.02" step="0.01">
+      </div>
+      <div class="slider-group">
+        <label><span>SUSTAIN MAKEUP GAIN</span> <span id="susVal">4 dB</span></label>
+        <input type="range" id="susSlider" min="0" max="10" value="4" step="1">
+      </div>
+      <div class="slider-group">
+        <label><span>LIMITER CEILING</span> <span id="limVal">-1 dB</span></label>
+        <input type="range" id="limSlider" min="-6" max="0" value="-1" step="1">
+      </div>
+    </div>
+  </div>
+
+  <!-- LIVE CUSTOMIZATION -->
+  <div class="control-panel" style="margin-bottom: 14px;">
+    <h3>LIVE CUSTOMIZATION (SAVED LOCALLY)</h3>
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+      <div>
+        <label style="font-size:0.7rem; color:#ffaaaa;">Brand Name</label>
+        <input id="brandInput" type="text" value="PANDAT" />
+      </div>
+      <div>
+        <label style="font-size:0.7rem; color:#ffaaaa;">Theme Accent</label>
+        <input id="colorInput" type="color" value="#ff1e1e" />
+      </div>
+      <div>
+        <label style="font-size:0.7rem; color:#ffaaaa;">Banner Image URL</label>
+        <input id="bgInput" type="text" placeholder="https://..." />
+      </div>
+    </div>
+    <button id="saveCustomBtn" class="primary">SAVE CUSTOMIZATION</button>
+  </div>
+
+  <div class="status-footer">
+    <div><span class="dot" id="statusDot"></span><span id="statusText">SYSTEM STANDBY</span></div>
+    <div>PANDAT // 121 MIC // FINAL</div>
+  </div>
+
+  <div class="warning">
+    ⚠️ Use headphones. If lagging: minimize Chrome after starting mic, set VB-Cable to 48000Hz 16-bit, turn OFF "Listen to this device".
+  </div>
+</div>
+
+<script>
+  // ================= LOCK (0 = OFF, put your ID to lock) =================
+  const ALLOWED_USER_ID = 0;
+
+  window.addEventListener('DOMContentLoaded', () => {
+    applySavedCustomization();
+    if (ALLOWED_USER_ID !== 0 && window.Telegram && window.Telegram.WebApp) {
+      const tg = window.Telegram.WebApp;
+      tg.ready(); tg.expand();
+      const userId = tg.initDataUnsafe?.user?.id;
+      if (userId !== ALLOWED_USER_ID) {
+        document.body.innerHTML = `<div style="color:#ff1e1e;text-align:center;padding:60px;font-size:2rem;">ACCESS DENIED</div>`;
+        throw new Error("Unauthorized");
+      }
+    }
+  });
+
+  // ================= UI =================
+  const micSelect = document.getElementById('micSelect');
+  const startBtn = document.getElementById('startBtn');
+  const muteBtn = document.getElementById('muteBtn');
+  const bassSlider = document.getElementById('bassSlider');
+  const presSlider = document.getElementById('presSlider');
+  const trebleSlider = document.getElementById('trebleSlider');
+  const gainSlider = document.getElementById('gainSlider');
+  const compSlider = document.getElementById('compSlider');
+  const satSlider = document.getElementById('satSlider');
+  const susSlider = document.getElementById('susSlider');
+  const limSlider = document.getElementById('limSlider');
+
+  const bassVal = document.getElementById('bassVal');
+  const presVal = document.getElementById('presVal');
+  const trebleVal = document.getElementById('trebleVal');
+  const gainVal = document.getElementById('gainVal');
+  const compVal = document.getElementById('compVal');
+  const satVal = document.getElementById('satVal');
+  const susVal = document.getElementById('susVal');
+  const limVal = document.getElementById('limVal');
+  const dbDisplay = document.getElementById('dbDisplay');
+  const statusDot = document.getElementById('statusDot');
+  const statusText = document.getElementById('statusText');
+  const badgeCore = document.getElementById('badgeCore');
+  const badgeBattle = document.getElementById('badgeBattle');
+
+  const canvas = document.getElementById('spectrumCanvas');
+  const ctx = canvas.getContext('2d');
+
+  let audioCtx = null, sourceNode = null;
+  let highPass, lowMidNode, bassNode, presenceNode, trebleNode;
+  let compressor, satNode, sustainGain, masterGain, limiter, analyser;
+  let stream = null, isLive = false, isMuted = false;
+
+  function resizeCanvas() {
+    canvas.width = canvas.clientWidth * window.devicePixelRatio;
+    canvas.height = canvas.clientHeight * window.devicePixelRatio;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  async function populateMics() {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const mics = devices.filter(d => d.kind === 'audioinput');
+      micSelect.innerHTML = '';
+      mics.forEach((mic, idx) => {
+        const opt = document.createElement('option');
+        opt.value = mic.deviceId;
+        opt.textContent = mic.label || `Microphone ${idx + 1}`;
+        micSelect.appendChild(opt);
+      });
+    } catch (err) { console.error(err); }
+  }
+  populateMics();
+
+  function makeSaturationCurve(amount = 0.02) {
+    const n = 2048;
+    const curve = new Float32Array(n);
+    const k = amount * 100;
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / n - 1;
+      curve[i] = Math.tanh(x * (1 + k)) / Math.tanh(1 + k);
+    }
+    return curve;
+  }
+
+  function dbToLinear(db) { return Math.pow(10, db / 20); }
+
+  function initAudioNodes() {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    sourceNode = audioCtx.createMediaStreamSource(stream);
+
+    highPass = audioCtx.createBiquadFilter();
+    highPass.type = 'highpass';
+    highPass.frequency.value = 80;
+
+    lowMidNode = audioCtx.createBiquadFilter();
+    lowMidNode.type = 'peaking';
+    lowMidNode.frequency.value = 500;
+    lowMidNode.Q.value = 1.0;
+    lowMidNode.gain.value = 0;
+
+    bassNode = audioCtx.createBiquadFilter();
+    bassNode.type = 'lowshelf';
+    bassNode.frequency.value = 140;
+    bassNode.gain.value = parseFloat(bassSlider.value);
+
+    presenceNode = audioCtx.createBiquadFilter();
+    presenceNode.type = 'peaking';
+    presenceNode.frequency.value = 3000;
+    presenceNode.Q.value = 1.2;
+    presenceNode.gain.value = parseFloat(presSlider.value);
+
+    trebleNode = audioCtx.createBiquadFilter();
+    trebleNode.type = 'highshelf';
+    trebleNode.frequency.value = 8000;
+    trebleNode.gain.value = parseFloat(trebleSlider.value);
+
+    compressor = audioCtx.createDynamicsCompressor();
+    compressor.threshold.value = -42;
+    compressor.knee.value = 24;
+    compressor.ratio.value = parseFloat(compSlider.value);
+    compressor.attack.value = 0.0001;
+    compressor.release.value = 0.03;
+
+    satNode = audioCtx.createWaveShaper();
+    satNode.curve = makeSaturationCurve(parseFloat(satSlider.value));
+    satNode.oversample = '2x'; // Reduced from 4x to fix lag
+
+    sustainGain = audioCtx.createGain();
+    sustainGain.gain.value = dbToLinear(parseFloat(susSlider.value));
+
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = parseFloat(gainSlider.value);
+
+    limiter = audioCtx.createDynamicsCompressor();
+    limiter.threshold.value = parseFloat(limSlider.value);
+    limiter.knee.value = 0;
+    limiter.ratio.value = 20;
+    limiter.attack.value = 0.001;
+    limiter.release.value = 0.05;
+
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 128; // Lower FFT for performance
+
+    sourceNode.connect(highPass);
+    highPass.connect(lowMidNode);
+    lowMidNode.connect(bassNode);
+    bassNode.connect(presenceNode);
+    presenceNode.connect(trebleNode);
+    trebleNode.connect(compressor);
+    compressor.connect(satNode);
+    satNode.connect(sustainGain);
+    sustainGain.connect(masterGain);
+    masterGain.connect(limiter);
+    limiter.connect(analyser);
+    analyser.connect(audioCtx.destination);
+  }
+
+  startBtn.addEventListener('click', async () => {
+    try {
+      if (isLive) return;
+      const deviceId = micSelect.value;
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          deviceId: deviceId ? { exact: deviceId } : undefined,
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false
+        }
+      });
+      initAudioNodes();
+      if (audioCtx.state === 'suspended') await audioCtx.resume();
+      isLive = true;
+      startBtn.textContent = 'PANDAT MIC LIVE';
+      startBtn.classList.add('active');
+      statusDot.classList.add('live');
+      statusText.textContent = 'LIVE // SMOOTH ENGINE ACTIVE';
+      badgeCore.classList.add('active');
+      badgeBattle.classList.add('active');
+      populateMics();
+      drawSpectrum();
+    } catch (err) { alert('Mic error: ' + err.message); }
+  });
+
+  muteBtn.addEventListener('click', () => {
+    if (!isLive) return;
+    isMuted = !isMuted;
+    masterGain.gain.value = isMuted ? 0 : parseFloat(gainSlider.value);
+    muteBtn.textContent = isMuted ? 'MIC MUTED (CLICK TO UNMUTE)' : 'MIC LIVE: ON (CLICK TO MUTE)';
+  });
+
+  bassSlider.addEventListener('input', () => {
+    bassVal.textContent = `${bassSlider.value} dB`;
+    if (bassNode) bassNode.gain.value = parseFloat(bassSlider.value);
+  });
+  presSlider.addEventListener('input', () => {
+    presVal.textContent = `${presSlider.value} dB`;
+    if (presenceNode) presenceNode.gain.value = parseFloat(presSlider.value);
+  });
+  trebleSlider.addEventListener('input', () => {
+    trebleVal.textContent = `${trebleSlider.value} dB`;
+    if (trebleNode) trebleNode.gain.value = parseFloat(trebleSlider.value);
+  });
+  gainSlider.addEventListener('input', () => {
+    gainVal.textContent = `${parseFloat(gainSlider.value).toFixed(1)}x`;
+    if (masterGain && !isMuted) masterGain.gain.value = parseFloat(gainSlider.value);
+  });
+  compSlider.addEventListener('input', () => {
+    compVal.textContent = `${compSlider.value}:1`;
+    if (compressor) compressor.ratio.value = parseFloat(compSlider.value);
+  });
+  satSlider.addEventListener('input', () => {
+    satVal.textContent = satSlider.value;
+    if (satNode) satNode.curve = makeSaturationCurve(parseFloat(satSlider.value));
+  });
+  susSlider.addEventListener('input', () => {
+    susVal.textContent = `${susSlider.value} dB`;
+    if (sustainGain) sustainGain.gain.value = dbToLinear(parseFloat(susSlider.value));
+  });
+  limSlider.addEventListener('input', () => {
+    limVal.textContent = `${limSlider.value} dB`;
+    if (limiter) limiter.threshold.value = parseFloat(limSlider.value);
+  });
+
+  function applySavedCustomization() {
+    const saved = JSON.parse(localStorage.getItem('pandat_custom') || '{}');
+    if (saved.brand) {
+      document.getElementById('brandTitle').textContent = saved.brand;
+      document.getElementById('brandInput').value = saved.brand;
+    }
+    if (saved.color) {
+      document.documentElement.style.setProperty('--neon-red', saved.color);
+      document.getElementById('colorInput').value = saved.color;
+    }
+    if (saved.bg) {
+      document.body.style.backgroundImage = `radial-gradient(circle at center, rgba(42,8,8,0.8), rgba(5,2,2,0.95)), url(${saved.bg})`;
+      document.getElementById('bgInput').value = saved.bg;
+    }
+  }
+
+  document.getElementById('saveCustomBtn').addEventListener('click', () => {
+    const brand = document.getElementById('brandInput').value.trim() || 'PANDAT';
+    const color = document.getElementById('colorInput').value;
+    const bg = document.getElementById('bgInput').value.trim();
+
+    document.getElementById('brandTitle').textContent = brand;
+    document.documentElement.style.setProperty('--neon-red', color);
+
+    if (bg) document.body.style.backgroundImage = `radial-gradient(circle at center, rgba(42,8,8,0.8), rgba(5,2,2,0.95)), url(${bg})`;
+
+    localStorage.setItem('pandat_custom', JSON.stringify({ brand, color, bg }));
+    alert('PANDAT Customization Saved!');
+  });
+
+  function drawSpectrum() {
+    requestAnimationFrame(drawSpectrum);
+    if (!analyser || !isLive) return;
+
+    const bufferLength = analyser.frequencyBinCount;
+    const dataArray = new Uint8Array(bufferLength);
+    analyser.getByteFrequencyData(dataArray);
+
+    let maxVal = Math.max(...dataArray);
+    let fakeDb = (maxVal / 255) * 150;
+    dbDisplay.textContent = `+${fakeDb.toFixed(1)} dB`;
+
+    const width = canvas.width, height = canvas.height;
+    ctx.clearRect(0, 0, width, height);
+
+    const barWidth = (width / bufferLength) * 2.2;
+    let x = 0;
+    for (let i = 0; i < bufferLength; i++) {
+      const barHeight = (dataArray[i] / 255) * height;
+      const gradient = ctx.createLinearGradient(0, height, 0, height - barHeight);
+      gradient.addColorStop(0, '#ff1e1e');
+      gradient.addColorStop(0.6, '#ff2a85');
+      gradient.addColorStop(1, '#ffb800');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(x, height - barHeight, barWidth, barHeight);
+      x += barWidth + 2;
+    }
+  }
+</script>
+</body>
+</html>
